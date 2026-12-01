@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Web Effects Lab</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,700;12..96,800&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#ece7fa;--blue:#2b22e0;--deep:#140f52;--night:#0c0830;--ink:#16113a;--coral:#ff6a4d;--butter:#ffd84a;--violet:#7a5cff}
+*{box-sizing:border-box;margin:0}
+html{scroll-snap-type:y proximity}
+body{font-family:'Bricolage Grotesque',system-ui,sans-serif;background:var(--paper);color:var(--ink);-webkit-font-smoothing:antialiased}
+body::after{content:"";position:fixed;inset:0;z-index:50;pointer-events:none;opacity:.14;mix-blend-mode:multiply;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 .7 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+section{position:relative;height:100svh;min-height:520px;scroll-snap-align:start;overflow:hidden;display:grid;place-items:center}
+canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
+.label{position:absolute;left:clamp(16px,4vw,48px);bottom:clamp(16px,4vh,40px);max-width:36ch;z-index:5;pointer-events:none}
+.label h2{font-size:clamp(1.5rem,3.2vw,2.5rem);font-weight:800;letter-spacing:-.02em;line-height:1}
+.label p{margin-top:.5rem;font-size:.95rem;line-height:1.45;opacity:.82}
+.on-dark{color:var(--paper)}
+
+/* cursor + nav */
+.cur{position:fixed;left:0;top:0;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:#fff;mix-blend-mode:difference;pointer-events:none;z-index:60;transition:width .22s,height .22s,margin .22s;display:none}
+.cur.big{width:46px;height:46px;margin:-23px 0 0 -23px}
+body.fine,body.fine *{cursor:none}
+body.fine .cur{display:block}
+.nav{position:fixed;right:clamp(10px,2vw,22px);top:50%;transform:translateY(-50%);z-index:55;display:grid;gap:14px;mix-blend-mode:difference}
+.nav a{width:9px;height:9px;border-radius:50%;border:1.5px solid #fff;display:block;transition:transform .25s,background .25s}
+.nav a.on{background:#fff;transform:scale(1.4)}
+
+/* 1 tunnel */
+#tunnel{background:var(--deep);color:var(--paper)}
+.hero{position:relative;z-index:2;text-align:center;pointer-events:none;padding:0 6vw}
+.hero h1{font-size:clamp(2.8rem,10vw,8rem);font-weight:800;letter-spacing:-.04em;line-height:.9}
+.hero p{margin:1rem auto 0;max-width:42ch;opacity:.85}
+
+/* 2 liquid */
+#liquid .ghost{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(3rem,14vw,12rem);font-weight:800;letter-spacing:-.05em;color:#d9d1f2;user-select:none}
+
+/* 3 dissolve */
+#dissolve{background:var(--night)}
+
+/* 4 day / night reveal */
+#reveal{background:#ffb36b}
+#reveal .scene{position:absolute;inset:0;width:100%;height:100%}
+#reveal .word{position:absolute;left:clamp(16px,5vw,64px);top:9vh;font-size:clamp(4rem,15vw,13rem);font-weight:800;letter-spacing:-.05em;line-height:.85;user-select:none;pointer-events:none}
+#reveal .word.d{color:var(--ink)}
+#reveal .word.n{color:var(--paper)}
+#night{position:absolute;inset:0;clip-path:circle(0px)}
+
+/* 5 ring */
+#ringsec{background:linear-gradient(180deg,var(--paper) 0%,#dcd3f6 100%);touch-action:pan-y}
+.bigname{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(4rem,15vw,14rem);font-weight:800;letter-spacing:-.05em;line-height:.9;text-align:center;color:transparent;-webkit-text-stroke:2px rgba(22,17,58,.22);user-select:none;transition:opacity .35s;padding:0 4vw}
+.bigname.out{opacity:0}
+.stage{position:relative;width:260px;height:360px;perspective:1500px;z-index:2;margin-top:2vh}
+.ring{position:absolute;inset:0;transform-style:preserve-3d;outline:none}
+.floor{position:absolute;left:50%;bottom:-70px;width:760px;height:120px;margin-left:-380px;background:radial-gradient(closest-side,rgba(22,17,58,.28),rgba(22,17,58,0));z-index:1;pointer-events:none}
+.card{position:absolute;inset:0;border-radius:18px;overflow:hidden;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 30px 50px -20px rgba(22,17,58,.55)}
+.card svg{position:absolute;inset:0;width:100%;height:100%}
+.card .cap{position:absolute;left:16px;right:16px;bottom:14px;font-weight:800;font-size:1.35rem;line-height:1;letter-spacing:-.02em}
+.card .shade{position:absolute;inset:0;background:#0c0830;opacity:0;pointer-events:none}
+
+@media (prefers-reduced-motion:reduce){html{scroll-snap-type:none}}
+</style>
+</head>
+<body>
+<div class="cur" id="cur"></div>
+<nav class="nav" id="nav" aria-label="Effects">
+  <a href="#tunnel" aria-label="Hyperspace"></a><a href="#liquid" aria-label="Liquid cursor"></a><a href="#dissolve" aria-label="Word morph"></a><a href="#reveal" aria-label="Day and night reveal"></a><a href="#ringsec" aria-label="Cylinder carousel"></a>
+</nav>
+
+<section id="tunnel">
+  <canvas id="c1"></canvas>
+  <div class="hero"><h1>Web Effects Lab</h1><p>Five pointer and scroll effects, each paired with something your visual system is doing while you watch.</p></div>
+  <div class="label on-dark"><h2>Hyperspace</h2><p>Hold the mouse or your finger down to warp. Expanding flow from one point is read as moving forward.</p></div>
+</section>
+
+<section id="liquid">
+  <div class="ghost">Reveal</div>
+  <canvas id="c2"></canvas>
+  <div class="label"><h2>Liquid cursor</h2><p>Move through the page. The fading trail leaves a short-lived afterimage of where you looked.</p></div>
+</section>
+
+<section id="dissolve">
+  <canvas id="c3"></canvas>
+  <div class="label on-dark"><h2>Word morph</h2><p>Click and the word breaks into light, then rebuilds as the next one. Move the pointer to push the particles around.</p></div>
+</section>
+
+<section id="reveal" tabindex="0" aria-label="Day and night reveal. Press Enter to toggle.">
+  <svg class="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <defs><linearGradient id="skyD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd84a"/><stop offset="1" stop-color="#ff9d6b"/></linearGradient>
+    <radialGradient id="sunH"><stop offset="0" stop-color="#ff6a4d" stop-opacity=".6"/><stop offset="1" stop-color="#ff6a4d" stop-opacity="0"/></radialGradient></defs>
+    <rect width="1600" height="900" fill="url(#skyD)"/>
+    <circle cx="1120" cy="300" r="330" fill="url(#sunH)"/><circle cx="1120" cy="300" r="140" fill="#ff6a4d"/>
+    <path d="M0,620 C250,520 450,560 700,600 S1150,520 1600,610 L1600,900 L0,900Z" fill="#5a52ee"/>
+    <path d="M0,720 C300,640 560,700 820,690 S1300,640 1600,720 L1600,900 L0,900Z" fill="#2b22e0"/>
+    <path d="M0,800 C250,760 560,820 900,800 S1400,760 1600,810 L1600,900 L0,900Z" fill="#16113a"/>
+  </svg>
+  <div class="word d">Noon</div>
+  <div id="night">
+    <svg class="scene" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+      <defs><linearGradient id="skyN" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c0830"/><stop offset="1" stop-color="#3a2d9c"/></linearGradient>
+      <radialGradient id="moonH"><stop offset="0" stop-color="#ffd84a" stop-opacity=".35"/><stop offset="1" stop-color="#ffd84a" stop-opacity="0"/></radialGradient>
+      <mask id="crescent"><rect width="1600" height="900" fill="#fff"/><circle cx="1160" cy="270" r="112" fill="#000"/></mask></defs>
+      <rect width="1600" height="900" fill="url(#skyN)"/>
+      <g id="stars" fill="#ece7fa"></g>
+      <circle cx="1120" cy="300" r="300" fill="url(#moonH)"/><circle cx="1120" cy="300" r="130" fill="#ffd84a" mask="url(#crescent)"/>
+      <path d="M0,620 C250,520 450,560 700,600 S1150,520 1600,610 L1600,900 L0,900Z" fill="#2a2380"/>
+      <path d="M0,720 C300,640 560,700 820,690 S1300,640 1600,720 L1600,900 L0,900Z" fill="#1b1666"/>
+      <path d="M0,800 C250,760 560,820 900,800 S1400,760 1600,810 L1600,900 L0,900Z" fill="#0a0730"/>
+    </svg>
+    <div class="word n">Midnight</div>
+  </div>
+  <div class="label on-dark"><h2>Clip-path reveal</h2><p>A liquid blob follows the pointer and turns day into night. Click, or press Enter, to open it fully.</p></div>
+</section>
+
+<section id="ringsec">
+  <div class="bigname" id="bigname" aria-hidden="true"></div>
+  <div class="floor"></div>
+  <div class="stage"><div class="ring" id="ring" tabindex="0" aria-label="Carousel. Use the left and right arrow keys."></div></div>
+  <div class="label"><h2>Cylinder carousel</h2><p>Scroll, drag, or use the arrow keys. It snaps card by card, and cards fade as they turn away.</p></div>
+</section>
+
+<script>
+(() => {
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $ = id => document.getElementById(id);
+const rand = (a, b) => a + Math.random() * (b - a);
+const dpr = Math.min(devicePixelRatio || 1, 2);
+function fit(c) {
+  const r = c.parentElement.getBoundingClientRect();
+  c.width = r.width * dpr; c.height = r.height * dpr;
+  const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { g, w: r.width, h: r.height };
+}
+
+/* ---------- cursor + nav ---------- */
+if (matchMedia('(pointer: fine)').matches) {
+  document.body.classList.add('fine');
+  const cur = $('cur'); let cx = 0, cy = 0, tx = 0, ty = 0;
+  addEventListener('pointermove', e => { tx = e.clientX; ty = e.clientY; });
+  addEventListener('pointerdown', () => cur.classList.add('big'));
+  addEventListener('pointerup', () => cur.classList.remove('big'));
+  (function f() { cx += (tx - cx) * .25; cy += (ty - cy) * .25; cur.style.transform = `translate(${cx}px,${cy}px)`; requestAnimationFrame(f); })();
+}
+{
+  const links = [...document.querySelectorAll('#nav a')], secs = links.map(a => document.querySelector(a.getAttribute('href')));
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) links.forEach((a, i) => a.classList.toggle('on', secs[i] === e.target)); }), { threshold: .55 });
+  secs.forEach(s => io.observe(s));
+}
+
+/* ---------- 1 hyperspace ---------- */
+(() => {
+  const c = $('c1'); let s = fit(c);
+  const PAL = ['#ffd84a', '#ff6a4d', '#ece7fa'];
+  const stars = Array.from({ length: 460 }, (_, i) => ({ x: rand(-1, 1), y: rand(-1, 1), z: rand(.05, 1), k: i % 3 }));
+  let speed = REDUCED ? 0 : .006, target = speed;
+  c.parentElement.addEventListener('pointerdown', () => target = REDUCED ? 0 : .05);
+  addEventListener('pointerup', () => target = REDUCED ? 0 : .006);
+  addEventListener('resize', () => s = fit(c));
+  (function loop() {
+    const { g, w, h } = s; speed += (target - speed) * .06;
+    g.fillStyle = 'rgba(20,15,82,.28)'; g.fillRect(0, 0, w, h);
+    const cx = w / 2, cy = h / 2, f = Math.max(w, h) * .55;
+    for (const st of stars) {
+      const z0 = st.z; st.z -= speed;
+      if (st.z <= .02) { st.x = rand(-1, 1); st.y = rand(-1, 1); st.z = 1; continue; }
+      g.strokeStyle = PAL[st.k]; g.lineWidth = (1 - st.z) * 2.6 + .4;
+      g.beginPath(); g.moveTo(cx + st.x / z0 * f * .5, cy + st.y / z0 * f * .5); g.lineTo(cx + st.x / st.z * f * .5, cy + st.y / st.z * f * .5); g.stroke();
+    }
+    requestAnimationFrame(loop);
+  })();
+})();
+
+/* ---------- 2 liquid cursor ---------- */
+(() => {
+  const c = $('c2'); let s = fit(c);
+  const art = document.createElement('canvas'), mask = document.createElement('canvas');
+  function build() {
+    s = fit(c); art.width = mask.width = s.w; art.height = mask.height = s.h;
+    const a = art.getContext('2d'), m = Math.max(s.w, s.h);
+    const bg = a.createLinearGradient(0, 0, s.w, s.h); bg.addColorStop(0, '#2b22e0'); bg.addColorStop(1, '#140f52');
+    a.fillStyle = bg; a.fillRect(0, 0, s.w, s.h);
+    for (const [x, y, r, col] of [[.2, .3, .55, '255,106,77'], [.78, .25, .5, '255,216,74'], [.55, .8, .6, '122,92,255'], [.1, .9, .4, '255,126,182'], [.9, .85, .45, '255,106,77']]) {
+      const g = a.createRadialGradient(s.w * x, s.h * y, 0, s.w * x, s.h * y, m * r);
+      g.addColorStop(0, `rgba(${col},.95)`); g.addColorStop(1, `rgba(${col},0)`); a.fillStyle = g; a.fillRect(0, 0, s.w, s.h);
+    }
+    a.strokeStyle = 'rgba(236,231,250,.18)'; a.lineWidth = 1;
+    for (let i = 1; i < 26; i++) { a.beginPath(); a.arc(s.w * .5, s.h * .5, i * m * .03, 0, 7); a.stroke(); }
+  }
+  build(); addEventListener('resize', build);
+  const mg = mask.getContext('2d'); let px = -999, py = -999, lx = -999, ly = -999;
+  c.parentElement.addEventListener('pointermove', e => { const r = c.getBoundingClientRect(); px = e.clientX - r.left; py = e.clientY - r.top; });
+  (function loop() {
+    mg.globalCompositeOperation = 'destination-out'; mg.fillStyle = 'rgba(0,0,0,.035)'; mg.fillRect(0, 0, s.w, s.h);
+    mg.globalCompositeOperation = 'source-over';
+    if (px > -900) {
+      if (lx < -900) { lx = px; ly = py; }
+      const steps = Math.max(1, Math.hypot(px - lx, py - ly) / 8);
+      for (let i = 0; i < steps; i++) {
+        const x = lx + (px - lx) * i / steps, y = ly + (py - ly) * i / steps, r = 80;
+        const g = mg.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(0,0,0,.9)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+        mg.fillStyle = g; mg.fillRect(x - r, y - r, r * 2, r * 2);
+      }
+      lx = px; ly = py;
+    }
+    s.g.clearRect(0, 0, s.w, s.h); s.g.globalCompositeOperation = 'source-over'; s.g.drawImage(art, 0, 0, s.w, s.h);
+    s.g.globalCompositeOperation = 'destination-in'; s.g.drawImage(mask, 0, 0, s.w, s.h); s.g.globalCompositeOperation = 'source-over';
+    requestAnimationFrame(loop);
+  })();
+})();
+
+/* ---------- 3 word morph ---------- */
+(() => {
+  const c = $('c3'); let s, W, H, wi = -1, since = 999, t = 0, mx = -999, my = -999, buckets = [];
+  const words = ['Synapse', 'Memory', 'Curiosity', 'Dissolve'], N = 6200, P = [];
+  const stops = [[255, 216, 74], [255, 106, 77], [182, 156, 255]], NB = 8;
+  const mix = (a, b, k) => a.map((v, i) => Math.round(v + (b[i] - v) * k));
+  const colorAt = k => k < .5 ? mix(stops[0], stops[1], k * 2) : mix(stops[1], stops[2], (k - .5) * 2);
+  const bcol = Array.from({ length: NB }, (_, i) => `rgba(${colorAt(i / (NB - 1)).join(',')},.55)`);
+
+  function sample(word) {
+    const o = document.createElement('canvas'); o.width = W; o.height = H; const g = o.getContext('2d', { willReadFrequently: true });
+    let size = Math.min(H * .42, W * .3); const f = z => `800 ${z}px 'Bricolage Grotesque',system-ui,sans-serif`;
+    g.font = f(size); while (g.measureText(word).width > W * .84 && size > 20) { size *= .94; g.font = f(size); }
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#000'; g.fillText(word, W / 2, H * .46);
+    const d = g.getImageData(0, 0, W, H).data, step = Math.max(2, Math.round(size / 70)), pts = [];
+    for (let y = 0; y < H; y += step) for (let x = 0; x < W; x += step) if (d[((y | 0) * W + (x | 0)) * 4 + 3] > 128) pts.push([x + rand(-step / 2, step / 2), y + rand(-step / 2, step / 2)]);
+    if (!pts.length) pts.push([W / 2, H / 2]);
+    while (pts.length < N) { const q = pts[(Math.random() * pts.length) | 0]; pts.push([q[0] + rand(-3, 3), q[1] + rand(-3, 3)]); }
+    for (let i = pts.length - 1; i > N - 1 && i > 0; i--) { const j = (Math.random() * (i + 1)) | 0;[pts[i], pts[j]] = [pts[j], pts[i]]; }
+    return pts.slice(0, N);
+  }
+  function morph() {
+    wi = (wi + 1) % words.length; const pts = sample(words[wi]).sort((a, b) => a[0] - b[0]);
+    P.sort((a, b) => a.x - b.x); since = 0;
+    buckets = Array.from({ length: NB }, () => []);
+    P.forEach((p, i) => { p.tx = pts[i][0]; p.ty = pts[i][1]; p.b = Math.min(NB - 1, (p.tx / W * NB) | 0); buckets[p.b].push(p); });
+  }
+  function init() {
+    s = fit(c); W = s.w; H = s.h;
+    if (!P.length) for (let i = 0; i < N; i++) P.push({ x: rand(0, W), y: rand(0, H), vx: 0, vy: 0, tx: 0, ty: 0, b: 0, ph: rand(0, 6.28) });
+    wi = wi < 0 ? -1 : wi - 1; morph();
+  }
+  document.fonts.ready.then(init); addEventListener('resize', () => s && init());
+  c.addEventListener('click', morph);
+  c.addEventListener('pointermove', e => { const r = c.getBoundingClientRect(); mx = e.clientX - r.left; my = e.clientY - r.top; });
+  c.addEventListener('pointerleave', () => { mx = my = -999; });
+  (function loop() {
+    if (s) {
+      t++; since++;
+      const g = s.g; g.globalCompositeOperation = 'source-over'; g.fillStyle = 'rgba(12,8,48,.27)'; g.fillRect(0, 0, W, H);
+      for (const p of P) {
+        if (since < 28) { const k = 1 - since / 28; p.vx += Math.cos(p.x * .007 + t * .03 + p.y * .004) * .9 * k + (p.x - W / 2) * .0004 * k; p.vy += Math.sin(p.y * .007 - t * .03 + p.x * .004) * .9 * k; p.vx *= .96; p.vy *= .96; }
+        else { p.vx += (p.tx - p.x) * .028; p.vy += (p.ty - p.y) * .028; p.vx *= .86; p.vy *= .86; if (!REDUCED) { p.vx += Math.sin(t * .03 + p.ph) * .02; p.vy += Math.cos(t * .03 + p.ph) * .02; } }
+        const dx = p.x - mx, dy = p.y - my, d2 = dx * dx + dy * dy;
+        if (d2 < 15000) { const d = Math.sqrt(d2) || 1, f = (122 - d) / 122 * 3.2; p.vx += dx / d * f; p.vy += dy / d * f; }
+        p.x += p.vx; p.y += p.vy;
+      }
+      g.globalCompositeOperation = 'lighter'; const r = W > 700 ? 1.45 : 1.15;
+      for (let b = 0; b < NB; b++) {
+        g.fillStyle = bcol[b]; g.beginPath();
+        for (const p of buckets[b]) { g.moveTo(p.x + r, p.y); g.arc(p.x, p.y, r, 0, 6.283); }
+        g.fill();
+      }
+    }
+    requestAnimationFrame(loop);
+  })();
+})();
+
+/* ---------- 4 day / night liquid reveal ---------- */
+(() => {
+  const sec = $('reveal'), night = $('night'), stars = $('stars');
+  let sh = ''; for (let i = 0; i < 110; i++) sh += `<circle cx="${rand(0, 1600).toFixed(0)}" cy="${rand(0, 620).toFixed(0)}" r="${rand(.8, 2.6).toFixed(1)}" opacity="${rand(.4, 1).toFixed(2)}"/>`;
+  stars.innerHTML = sh;
+  function blob(cx, cy, r, t, n = 12) {
+    const pts = [];
+    for (let i = 0; i < n; i++) { const a = i / n * 6.2832, rr = r * (1 + .15 * Math.sin(a * 3 + t * 3) + .09 * Math.cos(a * 5 - t * 2.3)); pts.push([cx + Math.cos(a) * rr, cy + Math.sin(a) * rr]); }
+    let d = `M${pts[0][0].toFixed(1)},${pts[0][1].toFixed(1)}`;
+    for (let i = 0; i < n; i++) {
+      const p0 = pts[(i - 1 + n) % n], p1 = pts[i], p2 = pts[(i + 1) % n], p3 = pts[(i + 2) % n];
+      d += `C${(p1[0] + (p2[0] - p0[0]) / 6).toFixed(1)},${(p1[1] + (p2[1] - p0[1]) / 6).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) / 6).toFixed(1)},${(p2[1] - (p3[1] - p1[1]) / 6).toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`;
+    }
+    return d + 'Z';
+  }
+  let x = innerWidth / 2, y = innerHeight / 2, a = { x, y }, b = { x, y }, r = 0, open = false, inside = false, t = 0;
+  sec.addEventListener('pointermove', e => { const q = sec.getBoundingClientRect(); x = e.clientX - q.left; y = e.clientY - q.top; inside = true; });
+  sec.addEventListener('pointerleave', () => inside = false);
+  sec.addEventListener('click', () => open = !open);
+  sec.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open = !open; inside = true; } });
+  (function loop() {
+    t += .016; const w = sec.clientWidth, h = sec.clientHeight;
+    const tr = open ? Math.hypot(w, h) * 1.2 : inside ? Math.min(w, h) * .22 : 0;
+    r += (tr - r) * (open ? .07 : .12);
+    a.x += (x - a.x) * .17; a.y += (y - a.y) * .17; b.x += (x - b.x) * .08; b.y += (y - b.y) * .08;
+    night.style.clipPath = r < 1 ? 'circle(0px)' : `path('${blob(x, y, r, t)}${blob(a.x, a.y, r * .66, t + 2)}${blob(b.x, b.y, r * .4, t + 4)}')`;
+    requestAnimationFrame(loop);
+  })();
+})();
+
+/* ---------- 5 cylinder carousel ---------- */
+(() => {
+  const ring = $('ring'), big = $('bigname'), sec = $('ringsec');
+  const names = ['Liquid cursor', '3D flythrough', 'Click momentum', 'Disintegration', 'Genie scroll', 'Product flip', 'Hyperspace', 'Clip-path reveal', 'Cylinder carousel', 'Agentic build'];
+  const pals = [['#2b22e0', '#ffd84a', '#ff6a4d', '#ece7fa'], ['#ff6a4d', '#16113a', '#ffd84a', '#ece7fa'], ['#16113a', '#ff6a4d', '#7a5cff', '#ffd84a'], ['#ffd84a', '#2b22e0', '#16113a', '#ff6a4d'], ['#7a5cff', '#ece7fa', '#16113a', '#ffd84a']];
+  const n = names.length, step = 360 / n, R = 430, CW = 260, CH = 360;
+  function art(i) {
+    const [bg, c1, c2, c3] = pals[i % 5], m = i % 5; let s = `<rect width="${CW}" height="${CH}" fill="${bg}"/>`;
+    if (m === 0) for (let k = 0; k < 7; k++) s += `<circle cx="${CW * .6}" cy="${CH * .4}" r="${150 - k * 21}" fill="${[c1, c2, c3][k % 3]}" opacity="${k % 2 ? .95 : .85}"/>`;
+    if (m === 1) for (let k = 0; k < 9; k++) s += `<polygon points="${k * 38 - 60},${CH} ${k * 38 - 60 + 22 + k * 3},${CH} ${k * 38 + 200},0 ${k * 38 + 170},0" fill="${[c1, c2, c3][k % 3]}"/>`;
+    if (m === 2) for (let a = 0; a < 3; a++) for (let b = 0; b < 4; b++) { const x = a * 86 + 2, y = b * 86 + 4, q = (a + b + i) % 4, cols = [c1, c2, c3]; s += `<path d="M${x + (q % 2 ? 86 : 0)},${y + (q > 1 ? 86 : 0)} m${q % 2 ? -86 : 0},0 a86,86 0 0 ${q % 2 ? 1 : 0} ${q % 2 ? 86 : 86},${q > 1 ? -86 : 86}" fill="none" stroke="${cols[(a + b) % 3]}" stroke-width="30"/>`; }
+    if (m === 3) for (let a = 0; a < 9; a++) for (let b = 0; b < 12; b++) s += `<circle cx="${a * 30 + 16}" cy="${b * 30 + 18}" r="${2 + (Math.sin(a * .7 + b * .45) + 1) * 6.5}" fill="${(a + b) % 4 ? c1 : c2}"/>`;
+    if (m === 4) for (let k = 0; k < 8; k++) { let d = `M0,${40 + k * 40}`; for (let x = 0; x <= CW; x += 20) d += ` L${x},${40 + k * 40 + Math.sin(x * .05 + k) * 14}`; s += `<path d="${d}" fill="none" stroke="${[c1, c2, c3][k % 3]}" stroke-width="${10 - k * .5}" stroke-linecap="round"/>`; }
+    return `<svg viewBox="0 0 ${CW} ${CH}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${s}</svg>`;
+  }
+  const cards = names.map((nm, i) => {
+    const d = document.createElement('div'); d.className = 'card';
+    const dark = ['#2b22e0', '#16113a', '#7a5cff'].includes(pals[i % 5][0]);
+    d.innerHTML = art(i) + `<div class="cap" style="color:${dark ? '#ece7fa' : '#16113a'};text-shadow:0 1px 0 ${dark ? 'rgba(0,0,0,.2)' : 'rgba(255,255,255,.35)'}">${nm}</div><div class="shade"></div>`;
+    d.style.transform = `rotateY(${i * step}deg) translateZ(${R}px)`; ring.appendChild(d); return d;
+  });
+  const shades = cards.map(c => c.querySelector('.shade'));
+  let rot = 0, tgt = 0, drag = false, lastX = 0, vx = 0, idle = 0, snapT, active = -1, visible = false, lastY = scrollY, px = 0;
+  const snap = (extra = 0) => { tgt = Math.round((tgt + extra) / step) * step; };
+  ring.addEventListener('pointerdown', e => { drag = true; lastX = e.clientX; vx = 0; ring.setPointerCapture(e.pointerId); });
+  ring.addEventListener('pointermove', e => { if (drag) { const dx = e.clientX - lastX; lastX = e.clientX; vx = vx * .6 + dx * .4; tgt += dx * .35; } });
+  const up = () => { if (drag) { drag = false; snap(vx * 5); idle = 0; } }; ring.addEventListener('pointerup', up); ring.addEventListener('pointercancel', up);
+  ring.addEventListener('keydown', e => { if (e.key === 'ArrowRight') { tgt += step; idle = 0; } if (e.key === 'ArrowLeft') { tgt -= step; idle = 0; } });
+  new IntersectionObserver(es => visible = es[0].isIntersecting, { threshold: .3 }).observe(sec);
+  sec.addEventListener('pointermove', e => px = e.clientY / innerHeight - .5);
+  addEventListener('scroll', () => {
+    const dy = scrollY - lastY; lastY = scrollY; if (!visible || drag) return;
+    tgt -= dy * .22; idle = 0; clearTimeout(snapT); snapT = setTimeout(() => snap(), 140);
+  }, { passive: true });
+  (function loop() {
+    idle++; if (!REDUCED && visible && !drag && idle > 260) { tgt -= step; idle = 0; }
+    rot += (tgt - rot) * .1;
+    ring.style.transform = `translateZ(-${R}px) rotateX(${(-7 + px * -5).toFixed(2)}deg) rotateY(${rot.toFixed(2)}deg)`;
+    let best = -2, bi = 0;
+    for (let i = 0; i < n; i++) {
+      const f = Math.cos((i * step + rot) * Math.PI / 180); if (f > best) { best = f; bi = i; }
+      shades[i].style.opacity = Math.max(0, (1 - f) * .62).toFixed(3);
+    }
+    if (bi !== active) { active = bi; big.classList.add('out'); setTimeout(() => { big.textContent = names[bi]; big.classList.remove('out'); }, 180); }
+    requestAnimationFrame(loop);
+  })();
+})();
+})();
+</script>
+</body>
+</html>

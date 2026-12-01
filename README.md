@@ -10,6 +10,8 @@
 
 # Web Effects Lab
 
+[**Try it live →**](https://koushiki1122.github.io/web-lab-effects/)
+
 Five pointer and scroll effects built from scratch with canvas, CSS and a few lines of JavaScript. No frameworks, no build step. Each effect sits next to a short note on what your visual system is doing while you watch it, which makes this a small neuroaesthetics sketchbook as well as a code demo.
 
 ## The effects
@@ -25,8 +27,8 @@ Five pointer and scroll effects built from scratch with canvas, CSS and a few li
 ## Run it
 
 ```bash
-git clone https://github.com/KOUSHIKI1122/web-effects-lab.git
-cd web-effects-lab
+git clone https://github.com/KOUSHIKI1122/web-lab-effects.git
+cd web-lab-effects
 python -m http.server 8000   # or just open index.html
 ```
 
